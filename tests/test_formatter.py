@@ -30,6 +30,7 @@ def test_conversions_and_formats(fmt, value, expected):
     ("{v:replace('[0-9]', '')}", "aa"),
     ("{v:replace('^[0-9]{{1}}', '')}", "a2a3"),  # braces must be doubled
     ("{v:split('a').get(1)}", "2"),
+    ("{v:split('a').get(-1)}", "3"),
 ])
 def test_functions(fmt, expected):
     assert f.format(fmt, v="1a2a3") == expected
@@ -38,6 +39,8 @@ def test_functions(fmt, expected):
 @pytest.mark.parametrize("fmt", [
     "{v:unknown('a')}",  # not whitelisted
     "{v:replace(x, 'a')}",  # non-constant argument
+    "{v:get(-'a')}",  # not a number
+    "{v:get(~1)}",  # unsupported operation
     "{v:__class__()}",  # dunder access is not a whitelisted call
 ])
 def test_unsupported_functions_raise_value_error(fmt):

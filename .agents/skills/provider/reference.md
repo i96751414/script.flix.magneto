@@ -106,12 +106,12 @@ are removed, and a leading digit gets a `_` prefix) and list entries become `<it
 | `{f!b}`                               | bytes as a human-readable size (`1500000` → `1.50 MB`)  |
 | `{season:02}`                         | Python format spec                                      |
 | `{f:replace('re', 'repl')}`           | regex replace                                           |
-| `{f:split(' ').get(0)}`               | split, then index (non-negative indexes only)           |
+| `{f:split(' ').get(0)}`               | split, then index (`get(-1)` is the last item)          |
 | `{title.us}` / `{title.auto}`         | alternative title by country, or the user's country     |
 
-Function arguments must be literal strings or numbers. Braces in a regex must be doubled (`[0-9]{{2}}`). A conversion can be followed by functions
-(`{size!b:replace(' ', '')}`), but quoting (`:q`) can't be combined with functions in the same field. For that, use
-two mutate steps (a list of objects).
+Function arguments must be literal strings or numbers. Braces in a regex must be doubled (`[0-9]{{2}}`). A
+conversion can be followed by functions (`{size!b:replace(' ', '')}`), but quoting (`:q`) can't be combined with
+functions in the same field. For that, use two mutate steps (a list of objects).
 
 Common recipes:
 - Info hash to magnet: `{"magnet": "magnet:?xt=urn:btih:{hash}&dn={title:q}"}`.

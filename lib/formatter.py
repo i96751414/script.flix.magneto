@@ -82,10 +82,15 @@ class ExtendedFormatter(Formatter):
             return call(value, *args, **kwargs)
         raise ValueError("Unsupported function call: {}".format(name))
 
-    @staticmethod
-    def _get_arg(node):
+    def _get_arg(self, node):
         for node_type, attr in _CONSTANT_NODES:
             if isinstance(node, node_type):
                 return getattr(node, attr)
+
+        # Negative numbers are parsed as an operation over a positive one
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
+            value = self._get_arg(node.operand)
+            if isinstance(value, (int, float)):
+                return -value
 
         raise ValueError("Unsupported argument: {}".format(node))
