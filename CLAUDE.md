@@ -34,14 +34,15 @@ venv/bin/python provider_test.py verify
 venv/bin/python provider_test.py parse query --json -i <provider.id> "big buck bunny"
 ```
 
-CI (`.github/workflows/build.yml`) runs flake8 and pytest on Python 3.8 and 3.14.
+CI (`.github/workflows/build.yml`) runs flake8 and pytest on Python 3.8 and 3.14, and pytest on Python 2.7 (in Docker,
+with the minimum dependency versions from `addon.xml`).
 
 ## Hard constraints
 
 - **Python 2 and 3 compatibility in `lib/` and `main.py`** (Kodi 18 runs Python 2): no f-strings, no annotations
   (use `# type:` comments), no `nonlocal`, no keyword-only args. Classes inherit from `object` and call
   `super(Cls, self)`. Use the existing `try/except ImportError` pattern for moved stdlib imports.
-  `provider_test.py` and `tests/` are Python 3 only.
+  `provider_test.py` and `tests/test_provider_test.py` are Python 3 only. The other tests also run on Python 2.7.
 - **Only `main.py` and `lib/provider.py` may import Kodi modules** (`xbmc*`, `flix`). Everything else must import
   without Kodi, so `provider_test.py` and the tests keep working.
 - **No new runtime dependencies** unless a Kodi `script.module.*` exists for it and it is added to `addon.xml`

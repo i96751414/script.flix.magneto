@@ -71,9 +71,10 @@ def test_search_skips_invalid_results_deduplicates_and_sorts(tmp_path, monkeypat
         <tr><td>Zero hash</td><td>{m0}</td><td>1</td></tr>
     </table></body></html>"""
     session = FakeSession({
-        BASE + "/one/Movie+2008": page.format(m1=magnet(1), m2=magnet(2), m0=magnet(0)),
+        BASE + "/one/Movie+2008": page.format(m1=magnet(1), m2=magnet(2), m0=magnet(0)).replace("&", "&amp;"),
         # Same info hash as magnet(1), in upper case
-        BASE + "/two/Movie+2008": page.format(m1="magnet:?xt=urn:btih:{:040X}".format(1), m2=magnet(3), m0=magnet(0)),
+        BASE + "/two/Movie+2008": page.format(m1="magnet:?xt=urn:btih:{:040X}".format(1), m2=magnet(3),
+                                              m0=magnet(0)).replace("&", "&amp;"),
     })
     providers = [{
         "name": name, "base_url": BASE, "keywords": KEYWORDS,
@@ -81,7 +82,7 @@ def test_search_skips_invalid_results_deduplicates_and_sorts(tmp_path, monkeypat
                            "data": {"title": "td[1]/text()", "magnet": "td[2]/text()", "seeds": "td[3]/text()"}},
     } for name, path in (("One", "one"), ("Two", "two"))]
     (tmp_path / "resources").mkdir()
-    (tmp_path / "resources" / "providers.json").write_text(json.dumps(providers))
+    (tmp_path / "resources" / "providers.json").write_bytes(json.dumps(providers).encode())
     monkeypatch.setattr(provider_module, "ADDON_PATH", str(tmp_path))
     monkeypatch.setattr(provider_module, "default_session", lambda: session)
     monkeypatch.setitem(KODI_SETTINGS, "one", True)
