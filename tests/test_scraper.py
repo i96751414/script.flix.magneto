@@ -1,6 +1,6 @@
 import json
 from concurrent.futures import ThreadPoolExecutor
-from threading import Event, Timer
+from threading import Barrier, Timer
 
 import pytest
 
@@ -156,7 +156,7 @@ def test_scraper_from_data_id_and_attributes():
 
 def test_get_scrapers_from_file(tmp_path):
     path = tmp_path / "providers.json"
-    path.write_bytes(json.dumps([provider_data(), provider_data(name="Other")]).encode())
+    path.write_text(json.dumps([provider_data(), provider_data(name="Other")]))
     assert [s.id for s in Scraper.get_scrapers(str(path))] == ["example.site", "other"]
 
 
@@ -234,15 +234,11 @@ def test_runner_does_not_deadlock_with_additional_parsers(num_threads, num_scrap
 
 
 def test_run_uses_the_pool_and_keeps_order():
-    # The tasks only finish if the 3 run at the same time: 2 on the pool and 1 on the caller
-    started = []
-    all_started = Event()
+    # The barrier is only passed if the 3 tasks run at the same time: 2 on the pool and 1 on the caller
+    barrier = Barrier(3, timeout=5)
 
     def task(n):
-        started.append(n)
-        if len(started) == 3:
-            all_started.set()
-        assert all_started.wait(5)
+        barrier.wait()
         return n * 10
 
     with ThreadPoolExecutor(2) as pool:

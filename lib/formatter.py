@@ -1,27 +1,16 @@
-import __future__
 import ast
 import operator
 import re
 import sys
 import unicodedata
 from string import Formatter
-
-try:
-    from urllib.parse import quote
-except ImportError:
-    # noinspection PyUnresolvedReferences
-    from urllib import quote
-
-from lib.utils import text
+from urllib.parse import quote
 
 # Python >= 3.8 parses every literal as ast.Constant (ast.Str/ast.Num were removed in 3.14)
 if sys.version_info >= (3, 8):
     _CONSTANT_NODES = ((ast.Constant, "value"),)
 else:
     _CONSTANT_NODES = ((ast.Str, "s"), (ast.Num, "n"))
-
-# Same as ast.parse, but with unicode string literals on Python 2
-_AST_FLAGS = ast.PyCF_ONLY_AST | __future__.unicode_literals.compiler_flag
 
 
 def strip_accents(s):
@@ -40,13 +29,8 @@ def regex_replace(value, pattern, repl):
     return re.sub(pattern, repl, value)
 
 
-def split(value, *args, **kwargs):
-    # Not using str.split as, on Python 2, values are usually unicode
-    return value.split(*args, **kwargs)
-
-
 class ExtendedFormatter(Formatter):
-    _safe_calls = dict(replace=regex_replace, split=split, get=operator.getitem)
+    _safe_calls = dict(replace=regex_replace, split=str.split, get=operator.getitem)
 
     def convert_field(self, value, conversion):
         if conversion == "u":
@@ -57,7 +41,7 @@ class ExtendedFormatter(Formatter):
             return strip_accents(value)
         elif conversion == "b":
             return sizeof_fmt(int(value))
-        return super(ExtendedFormatter, self).convert_field(value, conversion)
+        return super().convert_field(value, conversion)
 
     def format_field(self, value, format_spec):
         if format_spec == "q":
@@ -68,13 +52,13 @@ class ExtendedFormatter(Formatter):
             # Experimental
             # Poor check for function format on purpose
             value = self.evaluate_calls(value, format_spec)
-            if not isinstance(value, (str, text)):
+            if not isinstance(value, str):
                 value = str(value)
             return value
-        return super(ExtendedFormatter, self).format_field(value, format_spec)
+        return super().format_field(value, format_spec)
 
     def evaluate_calls(self, value, string):
-        return self._evaluate_calls(value, compile(string, "<format>", "eval", _AST_FLAGS).body)
+        return self._evaluate_calls(value, ast.parse(string, mode="eval").body)
 
     def _evaluate_calls(self, value, node):
         if isinstance(node, ast.Call):

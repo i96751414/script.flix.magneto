@@ -61,7 +61,7 @@ engine behaviour that isn't documented elsewhere. The schema is the source of tr
   `.//`; a leading `//` or `/` is an error.
 - Supported steps: `tag`, `*`, `.`, `//`, `..` (custom, see below).
 - Supported predicates: `[1]` (1-based, among siblings **with the same tag**), `[last()]`, `[last()-1]`, `[@a]`,
-  `[@a='v']`, `[tag]`, `[tag='text']`. `[.='text']` works on Python 3 only, so it breaks on Kodi 18.
+  `[@a='v']`, `[tag]`, `[tag='text']`, `[.='text']`.
 - **Not supported:** `contains()`, `starts-with()`, `or`/`and`, `text()` inside predicates, a `[@class='a']` that
   matches only part of a multi-class attribute (it must match the whole value), and axes.
 - Attribute names in `/@attr` may contain letters, digits, spaces and `_ - . :` (`/@data-magnet`, or `/@xlink:href` in

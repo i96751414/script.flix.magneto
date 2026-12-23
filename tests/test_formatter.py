@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 import subprocess
 import sys
 
@@ -13,7 +12,7 @@ f = ExtendedFormatter()
 @pytest.mark.parametrize("fmt, value, expected", [
     ("{v!u}", "abc", "ABC"),
     ("{v!l}", "AbC", "abc"),
-    ("{v!A}", u"Amélie à", "Amelie a"),
+    ("{v!A}", "Amélie à", "Amelie a"),
     ("{v!b}", "1500000", "1.50 MB"),
     ("{v:q}", "a b/c", "a%20b%2Fc"),
     ("{v:q+}", "big buck/bunny", "big+buck%2Fbunny"),
@@ -31,20 +30,20 @@ def test_conversions_and_formats(fmt, value, expected):
     ("{v:replace('^[0-9]{{1}}', '')}", "a2a3"),  # braces must be doubled
     ("{v:split('a').get(1)}", "2"),
     ("{v:split('a').get(-1)}", "3"),
-    ("{v:split('a', 1).get(1)}", "2a3"),
+    ("{v:split('a', maxsplit=1).get(1)}", "2a3"),
 ])
 def test_functions(fmt, expected):
     assert f.format(fmt, v="1a2a3") == expected
 
 
 @pytest.mark.parametrize("fmt, expected", [
-    (u"{v:replace('é', 'e')}", u"Amelie à"),
-    (u"{v:replace('à', '2')}", u"Amélie 2"),
-    (u"{v:split('é').get(1)}", u"lie à"),
-    (u"{v:replace('\\xe9', 'e')}", u"Amelie à"),
+    ("{v:replace('é', 'e')}", "Amelie à"),
+    ("{v:replace('à', '2')}", "Amélie 2"),
+    ("{v:split('é').get(1)}", "lie à"),
+    ("{v:replace('\\xe9', 'e')}", "Amelie à"),
 ])
 def test_functions_with_accents(fmt, expected):
-    assert f.format(fmt, v=u"Amélie à") == expected
+    assert f.format(fmt, v="Amélie à") == expected
 
 
 @pytest.mark.parametrize("fmt", [
@@ -71,7 +70,7 @@ def test_sizeof_fmt():
 
 
 def test_strip_accents():
-    assert strip_accents(u"ção") == "cao"
+    assert strip_accents("ção") == "cao"
 
 
 def test_import_prints_nothing():

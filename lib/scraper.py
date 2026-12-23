@@ -4,17 +4,12 @@ import json
 import logging
 import re
 from concurrent.futures import ThreadPoolExecutor
+from urllib.parse import urljoin
 
 import requests
 
 from lib.formatter import ExtendedFormatter
 from lib.parsers import HTMLParser, JSONParser, XMLParser
-
-try:
-    from urllib.parse import urljoin
-except ImportError:
-    # noinspection PyUnresolvedReferences
-    from urlparse import urljoin
 
 _formatter = ExtendedFormatter()
 
@@ -30,7 +25,7 @@ def default_session():
     return session
 
 
-class _BaseParser(object):
+class _BaseParser:
     # noinspection PyShadowingBuiltins
     def __init__(self, url, data, base_url="", type="html", mutate=(), session=None, timeout=None):
         # type: (str, dict[str, str], str, str, list[dict[str, str]] | dict[str, str], requests.Session, int) -> None
@@ -71,7 +66,7 @@ class _BaseParser(object):
 class AdditionalParser(_BaseParser):
     def __init__(self, url, data, rows=None, **kwargs):
         # type: (str, dict[str, str], str, any) -> None
-        super(AdditionalParser, self).__init__(url, data, **kwargs)
+        super().__init__(url, data, **kwargs)
         self._rows = rows
 
     def _update_result(self, result, content):
@@ -100,7 +95,7 @@ class AdditionalParser(_BaseParser):
 class ResultsParser(_BaseParser):
     def __init__(self, url, data, rows, total_pages=1, next_page_url_type="xpath", next_page_url="", **kwargs):
         # type: (str, dict[str, str], str, int | None, str, str, any) -> None
-        super(ResultsParser, self).__init__(url, data, **kwargs)
+        super().__init__(url, data, **kwargs)
         self._rows = rows
 
         if total_pages is None or total_pages <= 1 or not next_page_url:
@@ -182,7 +177,7 @@ def safe_call(on_failure):
     return decorator
 
 
-class Scraper(object):
+class Scraper:
     _spaces_re = re.compile(r"\s+")
 
     @classmethod
@@ -246,7 +241,7 @@ class Scraper(object):
         return results
 
 
-class ScraperRunner(object):
+class ScraperRunner:
     def __init__(self, scrapers, num_threads=10):
         self._scrapers = scrapers
         self._pool = ThreadPoolExecutor(num_threads)

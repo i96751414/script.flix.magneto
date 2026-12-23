@@ -10,7 +10,7 @@ def _compile(pattern):
     return re.compile(r"(?:\b|_)(?:{})".format(pattern), flags=re.IGNORECASE)
 
 
-class FilterBase(object):
+class FilterBase:
     values = ()  # type: tuple[Filter, ...]
 
     @classmethod

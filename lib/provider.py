@@ -1,10 +1,6 @@
 import logging
 import os
-
-try:
-    from urllib import quote_plus
-except ImportError:
-    from urllib.parse import quote_plus
+from urllib.parse import quote_plus
 
 from xbmcgui import DialogProgressBG
 
@@ -15,7 +11,7 @@ from lib.scraper import Scraper, ScraperRunner, default_session
 from lib.utils import CachedCall, Title, Magnet, InvalidMagnet, resolution_colors, colored_text, bold
 
 
-class Result(object):
+class Result:
     def __init__(self, scraper, result):
         self._providers = {self._get_scraper_name(scraper)}
         self._icon = scraper.get_attribute("icon", default=None)
@@ -163,7 +159,7 @@ def perform_search(search_type, data):
 
 class ProgressScraperRunner(ScraperRunner):
     def __init__(self, scrapers, num_threads=10):
-        super(ProgressScraperRunner, self).__init__(scrapers, num_threads=num_threads)
+        super().__init__(scrapers, num_threads=num_threads)
         self._progress = DialogProgressBG()
         self._index = 0
         self._total = len(scrapers)
@@ -175,7 +171,7 @@ class ProgressScraperRunner(ScraperRunner):
         self._index += 1
 
     def close(self):
-        super(ProgressScraperRunner, self).close()
+        super().close()
         if self._progress is not None:
             self._progress.close()
             self._progress = None

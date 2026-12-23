@@ -20,18 +20,18 @@ def _install_kodi_stubs():
     if "flix" in sys.modules:
         return
 
-    class ProviderResult(object):
+    class ProviderResult:
         def __init__(self, label, label2="", icon=None, url=None):
             self.label = label
             self.label2 = label2
             self.icon = icon
             self.url = url
 
-    class Provider(object):
+    class Provider:
         def register(self):
             pass
 
-    class DialogProgressBG(object):
+    class DialogProgressBG:
         def create(self, *args, **kwargs):
             pass
 
@@ -66,7 +66,7 @@ def _install_kodi_stubs():
 _install_kodi_stubs()
 
 
-class FakeResponse(object):
+class FakeResponse:
     def __init__(self, url, content, status_code=200):
         self.url = url
         self.content = content.encode("utf-8") if isinstance(content, str) else content
@@ -81,7 +81,7 @@ class FakeResponse(object):
         pass
 
 
-class FakeSession(object):
+class FakeSession:
     """Serves canned pages: ``pages`` maps absolute url -> content (str/bytes) or FakeResponse."""
 
     def __init__(self, pages=None):

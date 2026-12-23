@@ -34,15 +34,12 @@ venv/bin/python provider_test.py verify
 venv/bin/python provider_test.py parse query --json -i <provider.id> "big buck bunny"
 ```
 
-CI (`.github/workflows/build.yml`) runs flake8 and pytest on Python 3.8 and 3.14, and pytest on Python 2.7 (in Docker,
-with the minimum dependency versions from `addon.xml`).
+CI (`.github/workflows/build.yml`) runs flake8 and pytest on Python 3.8 and 3.14.
 
 ## Hard constraints
 
-- **Python 2 and 3 compatibility in `lib/` and `main.py`** (Kodi 18 runs Python 2): no f-strings, no annotations
-  (use `# type:` comments), no `nonlocal`, no keyword-only args. Classes inherit from `object` and call
-  `super(Cls, self)`. Use the existing `try/except ImportError` pattern for moved stdlib imports.
-  `provider_test.py` and `tests/test_provider_test.py` are Python 3 only. The other tests also run on Python 2.7.
+- **Python 3 only (Kodi 19 or later)**, but don't use anything newer than Python 3.8, the version bundled with Kodi 19.
+  In particular, annotations such as `dict[str, str]` or `int | None` fail there, so `lib/` uses `# type:` comments.
 - **Only `main.py` and `lib/provider.py` may import Kodi modules** (`xbmc*`, `flix`). Everything else must import
   without Kodi, so `provider_test.py` and the tests keep working.
 - **No new runtime dependencies** unless a Kodi `script.module.*` exists for it and it is added to `addon.xml`
@@ -55,7 +52,7 @@ with the minimum dependency versions from `addon.xml`).
   that same pool. `_run` is safe because the caller executes the tasks that haven't started yet. A plain `pool.map` or
   `future.result()` there hangs the search once every worker is waiting.
 - **XPath is ElementTree's subset**, not full XPath: no `//` at the start (use `.//`), no functions such as
-  `contains()`, and predicates are limited to `[n]`, `[last()]`, `[tag]`, `[@a]`, `[@a='v']` and `[tag='v']`.
+  `contains()`, and predicates are limited to `[n]`, `[last()]`, `[tag]`, `[@a]`, `[@a='v']`, `[tag='v']` and `[.='v']`.
   Data paths must end in `/@attr`, `/text()` or `/tail()`. `a/../b` is a custom parent step (find `a`, go to its
   parent, then find `b`).
 

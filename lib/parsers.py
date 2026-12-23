@@ -6,10 +6,8 @@ from xml.etree.ElementTree import Element, SubElement  # nosec
 import htmlement
 from defusedxml import ElementTree
 
-from lib.utils import text, PY3
 
-
-class ETParser(object):
+class ETParser:
     _attr_re = re.compile(r"^(.+)/@((?:{[^}]+})?[a-zA-Z0-9_ .:-]+)$")
     _text_re = re.compile(r"^(.+)/text\(\)$")
     _tail_re = re.compile(r"^(.+)/tail\(\)$")
@@ -18,7 +16,6 @@ class ETParser(object):
     def __init__(self, root):
         self._root = root
         self._parents = None
-        self._encoding = "unicode" if PY3 else "utf-8"
 
     @property
     def parents(self):
@@ -70,18 +67,18 @@ class ETParser(object):
         if tail_match:
             return self._xpath_find(element, tail_match.group(1)).tail
         if full_element:
-            return ElementTree.tostring(self._xpath_find(element, path), encoding=self._encoding)
+            return ElementTree.tostring(self._xpath_find(element, path), encoding="unicode")
         raise ValueError("Only .../@attr, .../text() and .../tail() paths are supported")
 
 
 class XMLParser(ETParser):
     def __init__(self, content):
-        super(XMLParser, self).__init__(ElementTree.fromstring(content))
+        super().__init__(ElementTree.fromstring(content))
 
 
 class HTMLParser(ETParser):
     def __init__(self, content):
-        super(HTMLParser, self).__init__(htmlement.fromstring(content))
+        super().__init__(htmlement.fromstring(content))
 
 
 def create_xml_tree(obj, root_name="root", attribute_type=False):
@@ -99,7 +96,7 @@ def _check_tag(tag, invalid_xml_tag_re=re.compile(r"[^a-zA-Z0-9-_.]")):
 
 def _create_xml_tree(root, obj, **kwargs):
     attribute_type = kwargs.get("attribute_type", False)
-    tag_str = kwargs.get("tag_str", text)
+    tag_str = kwargs.get("tag_str", str)
 
     if isinstance(obj, (tuple, list)):
         for v in obj:
@@ -119,4 +116,4 @@ def _create_xml_tree(root, obj, **kwargs):
 
 class JSONParser(ETParser):
     def __init__(self, content, **kwargs):
-        super(JSONParser, self).__init__(create_xml_tree(json.loads(content), **kwargs))
+        super().__init__(create_xml_tree(json.loads(content), **kwargs))

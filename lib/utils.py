@@ -1,18 +1,10 @@
 import re
-import sys
 from base64 import b32decode
 from binascii import hexlify
-
-try:
-    from urlparse import urlparse, parse_qs
-except ImportError:
-    from urllib.parse import urlparse, parse_qs
-
-PY3 = sys.version_info.major >= 3
-text = u"".__class__
+from urllib.parse import urlparse, parse_qs
 
 
-class CachedCall(object):
+class CachedCall:
     def __init__(self, callback):
         self._cache = {}
         self._callback = callback
@@ -26,9 +18,9 @@ class CachedCall(object):
         return value
 
 
-class Title(text):
+class Title(str):
     def __new__(cls, title, titles=None):
-        self = super(Title, cls).__new__(cls, title)
+        self = super().__new__(cls, title)
         self._titles = titles or dict()
         return self
 
@@ -40,7 +32,7 @@ class InvalidMagnet(Exception):
     pass
 
 
-class Magnet(object):
+class Magnet:
     _info_hash_re = re.compile(r"^(?:urn:btih:(?:([A-Fa-f\d]{40})|([A-Za-z2-7]{32}))|urn:btmh:1220([A-Fa-f\d]{64}))$")
 
     def __init__(self, info_hash, dn=None, xl=None, tr=(), xs=None, as_=None, ws=(), kt=None, supplements=None):
