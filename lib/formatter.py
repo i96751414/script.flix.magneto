@@ -94,6 +94,7 @@ class ExtendedFormatter(Formatter):
         raise ValueError("Unsupported function call: {}".format(name))
 
     def _get_arg(self, node):
+        # type: (ast.AST) -> any
         for node_type, attr in _CONSTANT_NODES:
             if isinstance(node, node_type):
                 return getattr(node, attr)

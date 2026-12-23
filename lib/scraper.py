@@ -32,7 +32,7 @@ def default_session():
 
 class _BaseParser(object):
     # noinspection PyShadowingBuiltins
-    def __init__(self, url, data, base_url=None, type="html", mutate=(), session=None, timeout=None):
+    def __init__(self, url, data, base_url="", type="html", mutate=(), session=None, timeout=None):
         # type: (str, dict[str, str], str, str, list[dict[str, str]] | dict[str, str], requests.Session, int) -> None
         self._url = url
         self._data = data
@@ -98,12 +98,12 @@ class AdditionalParser(_BaseParser):
 
 
 class ResultsParser(_BaseParser):
-    def __init__(self, url, data, rows, total_pages=1, next_page_url_type="xpath", next_page_url=None, **kwargs):
-        # type: (str, dict[str, str], str, int, str, str, any) -> None
+    def __init__(self, url, data, rows, total_pages=1, next_page_url_type="xpath", next_page_url="", **kwargs):
+        # type: (str, dict[str, str], str, int | None, str, str, any) -> None
         super(ResultsParser, self).__init__(url, data, **kwargs)
         self._rows = rows
 
-        if total_pages is None or total_pages <= 1 or next_page_url is None:
+        if total_pages is None or total_pages <= 1 or not next_page_url:
             self._total_pages = 1
             self._next_page_cb = lambda parser, **kw: None
         else:
@@ -257,6 +257,7 @@ class ScraperRunner(object):
     def parse_query(self, *args, **kwargs):
         return self._run_scrapers(Scraper.parse_query, *args, **kwargs)
 
+    # noinspection PyTypeChecker
     def _run_scrapers(self, method, *args, **kwargs):
         results = [(scraper, self._pool.submit(method, scraper, *args, pool=self._pool, **kwargs))
                    for scraper in self._scrapers]

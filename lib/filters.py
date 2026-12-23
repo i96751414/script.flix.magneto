@@ -11,7 +11,7 @@ def _compile(pattern):
 
 
 class FilterBase(object):
-    values = ()
+    values = ()  # type: tuple[Filter, ...]
 
     @classmethod
     def match(cls, string):

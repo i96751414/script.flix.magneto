@@ -267,7 +267,7 @@ def parse_media(args):
 
 
 def convert_json_to_xml(args):
-    xml = ElementTree.tostring(create_xml_tree(json.loads(read_source(args.path))))
+    xml = ElementTree.tostring(create_xml_tree(json.loads(read_source(args.path))), encoding="unicode")
     print(minidom.parseString(xml).toprettyxml(indent=" " * 4))
 
 

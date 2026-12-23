@@ -21,7 +21,7 @@ def write_providers(tmp_path, providers):
     return str(path)
 
 
-def provider(name="Example", **kwargs):
+def provider(name="Example", **kwargs) -> dict:
     data = {"name": name, "base_url": "https://example.com", "keywords": KEYWORDS,
             "results_parser": {"url": "/s/{query:q+}", "rows": ".//tr",
                                "data": {"title": "td[1]/text()", "magnet": "td[2]/a/@href", "seeds": "td[3]/text()",

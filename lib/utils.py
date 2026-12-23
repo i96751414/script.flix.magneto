@@ -94,7 +94,7 @@ class Magnet(object):
             # TODO: Currently not supporting v2-hybrid info hashes
             raise InvalidMagnet("Multiple exact topics ('xt')")
 
-        parameters = dict(info_hash=cls.parse_info_hash(xt_list[0]))  # type: dict[str, (str, list)]
+        parameters = dict(info_hash=cls.parse_info_hash(xt_list[0]))  # type: dict
 
         def parse_single_value_param(param, name, internal_param=None):
             param_list = query.pop(param, None)

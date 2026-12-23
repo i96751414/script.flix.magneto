@@ -102,6 +102,7 @@ class Result(object):
             url="plugin://plugin.video.torrest/play_magnet?magnet={}".format(quote_plus(self._magnet)),
         )
 
+    # noinspection PyTypeChecker
     def get_factor(self, seeds_factor=4, default_seeds=0, leeches_factor=1, default_leeches=0, default_resolution=2):
         seeds = self.seeds if self._seeds else default_seeds
         leeches = self.leeches if self._leeches else default_leeches
@@ -119,7 +120,7 @@ def include_result(result, get_setting=CachedCall(get_boolean_setting)):
 
 
 def perform_search(search_type, data):
-    results = {}
+    results = {}  # type: dict[str, Result]
     with default_session() as session:
         scrapers = [s for s in Scraper.get_scrapers(os.path.join(ADDON_PATH, "resources", "providers.json"),
                                                     timeout=get_int_setting("scraper_timeout"), session=session)
