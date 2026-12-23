@@ -1,20 +1,21 @@
 import ast
+import operator
 import re
+import sys
 import unicodedata
 from string import Formatter
-import operator
-
-try:
-    from ast import Constant
-except ImportError:
-    class Constant(object):
-        value = None
 
 try:
     from urllib.parse import quote
 except ImportError:
     # noinspection PyUnresolvedReferences
     from urllib import quote
+
+# Python >= 3.8 parses every literal as ast.Constant (ast.Str/ast.Num were removed in 3.14)
+if sys.version_info >= (3, 8):
+    _CONSTANT_NODES = ((ast.Constant, "value"),)
+else:
+    _CONSTANT_NODES = ((ast.Str, "s"), (ast.Num, "n"))
 
 
 def strip_accents(s):
@@ -83,15 +84,8 @@ class ExtendedFormatter(Formatter):
 
     @staticmethod
     def _get_arg(node):
-        if isinstance(node, Constant):
-            return node.value
-        if isinstance(node, ast.Str):
-            return node.s
-        if isinstance(node, ast.Num):
-            return node.n
+        for node_type, attr in _CONSTANT_NODES:
+            if isinstance(node, node_type):
+                return getattr(node, attr)
 
         raise ValueError("Unsupported argument: {}".format(node))
-
-
-f = ExtendedFormatter()
-print(f.format("{a:replace('a','b').replace('b','B')}", a="1a2a3"))
