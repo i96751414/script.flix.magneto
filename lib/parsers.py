@@ -10,7 +10,7 @@ from lib.utils import text, PY3
 
 
 class ETParser(object):
-    _attr_re = re.compile(r"^(.+)/@([a-zA-Z0-9_ ]+)$")
+    _attr_re = re.compile(r"^(.+)/@((?:{[^}]+})?[a-zA-Z0-9_ .:-]+)$")
     _text_re = re.compile(r"^(.+)/text\(\)$")
     _tail_re = re.compile(r"^(.+)/tail\(\)$")
     _parents_re = re.compile(r"\.{2,3}")

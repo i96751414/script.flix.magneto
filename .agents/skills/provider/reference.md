@@ -64,10 +64,11 @@ engine behaviour that isn't documented elsewhere. The schema is the source of tr
   `[@a='v']`, `[tag]`, `[tag='text']`. `[.='text']` works on Python 3 only, so it breaks on Kodi 18.
 - **Not supported:** `contains()`, `starts-with()`, `or`/`and`, `text()` inside predicates, a `[@class='a']` that
   matches only part of a multi-class attribute (it must match the whole value), and axes.
-- Attribute names in `/@attr` may only contain letters, digits, `_` and spaces: `/@data-magnet` and `/@xlink:href`
-  are rejected (`[@data-x='v']` predicates are fine). `LOCATE` marks such paths as UNSUPPORTED.
-- Every `data` path and `next_page_url` (when it is an `xpath`) must end in `/@attr`, `/text()` (the element's own text) or `/tail()` (the
-  text right after the element's closing tag). Example: in `<b>Size:</b> 1.2 GB`, the size is `b/tail()`.
+- Attribute names in `/@attr` may contain letters, digits, spaces and `_ - . :` (`/@data-magnet`, or `/@xlink:href` in
+  HTML). In XML, namespaced attributes need the full form: `/@{http://www.w3.org/1999/xlink}href`. `LOCATE` marks
+  paths that the engine can't use as UNSUPPORTED.
+- Every `data` path and `next_page_url` (when it is an `xpath`) must end in `/@attr`, `/text()` (the element's own
+  text) or `/tail()` (the text right after the element's closing tag). Example: in `<b>Size:</b> 1.2 GB`, the size is `b/tail()`.
 - Parent step: `a/../b` means: find `a`, move to its parent, then find `b` from there. This is useful to anchor on a
   stable child. It goes up one level at a time: with `<tr><td><span class="seeds">`, the third cell of the row is
   `.//span[@class='seeds']/../../td[3]/text()` (span, up to its `td`, up to the `tr`).

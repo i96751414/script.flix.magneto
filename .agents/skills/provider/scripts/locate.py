@@ -46,11 +46,12 @@ def describe_anchors(ancestors, element, path):
 
 
 def is_supported(path):
-    # The engine only accepts a restricted set of characters in attribute names (e.g. no hyphens), and ElementTree
-    # can't look up prefixed tags (e.g. o:p) unless they are in the {namespace}tag form
-    if ":" in re.sub(r"{[^}]*}", "", path):
+    # ElementTree can't look up prefixed tags (e.g. o:p) unless they are in the {namespace}tag form
+    element_path, separator, _ = path.rpartition("/@")
+    if ":" in re.sub(r"{[^}]*}", "", element_path if separator else path):
         return False
-    return "/@" not in path or ETParser._attr_re.match(path) is not None
+    # The engine only accepts a restricted set of characters in attribute names
+    return not separator or ETParser._attr_re.match(path) is not None
 
 
 def shorten(value, size=100):

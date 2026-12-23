@@ -54,6 +54,24 @@ def test_parent_navigation():
     assert [r["seeds"] for r in results] == ["10", "5"]
 
 
+@pytest.mark.parametrize("name", ["data-magnet", "xlink:href", "data.x", "data_x"])
+def test_html_attribute_names(name):
+    parser = HTMLParser('<html><p><a {}="value">x</a></p></html>'.format(name))
+    assert parser.get_element(".//a/@" + name) == "value"
+
+
+def test_xml_namespaced_attribute():
+    parser = XMLParser('<r xmlns:x="http://www.w3.org/1999/xlink"><a x:href="value"/></r>')
+    assert parser.get_element("./a/@{http://www.w3.org/1999/xlink}href") == "value"
+
+
+def test_attribute_suffix_inside_predicate_is_not_an_attribute_path():
+    parser = HTMLParser('<html><p><a href="/@data-x">text</a></p></html>')
+    assert parser.get_element(".//a[@href='/@data-x']/text()") == "text"
+    with pytest.raises(ValueError):
+        parser.get_element(".//a[@href='/@data-x']")
+
+
 def test_unsupported_path_raises():
     with pytest.raises(ValueError):
         HTMLParser(HTML).get_element(".//a")
