@@ -124,8 +124,8 @@ Common recipes:
   an ad row, a "no results" row), the scraper raises and returns nothing. Make `rows` match only real results (e.g.
   `tbody/tr`, `tr[td]`, `div[@class='result']`), and anchor `data` paths on elements every row has.
 - A missing attribute (`@href` on an `<a>` without one) raises too.
-- `text()` on an element with no direct text gives `None`. A `None` title or magnet crashes the whole Kodi search,
-  so make sure they are never empty. If the text sits inside a child element (`<a><b>Title</b></a>`), point the
+- `text()` on an element with no direct text gives `None`. Kodi searches silently skip results with an empty title
+  or an invalid magnet. If the text sits inside a child element (`<a><b>Title</b></a>`), point the
   path at that child.
 - `additional_parsers` without a reachable `url` field: check that the field used in `"{detail_url}"` exists in
   `data` and resolves against `base_url`.

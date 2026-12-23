@@ -113,9 +113,7 @@ def test_read_source_reads_local_files(tmp_path):
 
 
 @pytest.mark.parametrize("uri", [
-    None, "", "not-a-magnet",
-    "magnet:?xt=urn:btih:" + "a" * 32,  # lower case base32 is rejected by b32decode with a ValueError
-    "http://[bad",  # ValueError from urlparse
+    None, "", "not-a-magnet", "http://[bad",
 ])
 def test_malformed_magnets_are_invalid(uri):
     assert not provider_test.is_valid_magnet(uri)

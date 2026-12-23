@@ -10,13 +10,14 @@ def test_magnet_sha1_hash_is_lowercased():
     assert m.info_hash == HASH
 
 
-def test_magnet_base32_hash():
-    # base32 of 20 zero bytes
-    m = Magnet.from_string("magnet:?xt=urn:btih:" + "A" * 32)
-    assert m.info_hash == "0" * 40
+@pytest.mark.parametrize("base32_hash", ["AERUKZ4JVPG66AJDIVTYTK6N54ASGRLH", "aerukz4jvpg66ajdivtytk6n54asgrlh"])
+def test_magnet_base32_hash(base32_hash):
+    assert Magnet.from_string("magnet:?xt=urn:btih:" + base32_hash).info_hash == HASH
 
 
 @pytest.mark.parametrize("uri", [
+    "",
+    "http://[bad",  # urlparse raises ValueError
     "http://example.com",
     "magnet:?dn=no-xt",
     "magnet:?xt=urn:btih:{0}&xt=urn:btih:{0}".format(HASH),

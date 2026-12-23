@@ -154,9 +154,11 @@ def get_scrapers(args, session=None):
 
 
 def is_valid_magnet(magnet):
+    if not magnet:
+        return False
     try:
         Magnet.from_string(magnet)
-    except (InvalidMagnet, AttributeError, TypeError, ValueError):
+    except InvalidMagnet:
         return False
     return True
 

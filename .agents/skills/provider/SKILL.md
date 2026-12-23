@@ -62,8 +62,8 @@ Below, `PT` stands for `venv/bin/python provider_test.py` and `LOCATE` for
    PT parse episode -i <id> --json --title "Friends" --season 1 --episode 1 --tmdb-id 1668 | jq '.[] | {count, invalid_magnets, missing}'
    ```
    If the site doesn't carry that kind of content (e.g. TV only), use a title it does carry. Acceptance criteria:
-   `count > 0`, `invalid_magnets == 0`, and `missing.title == 0` and `missing.magnet == 0` (a single `null` title or
-   magnet crashes the whole Kodi search). `seeds`, `leeches` and `size` should be present whenever the site shows
+   `count > 0`, `invalid_magnets == 0`, and `missing.title == 0` and `missing.magnet == 0` (Kodi searches skip
+   results without a title or a valid magnet). `seeds`, `leeches` and `size` should be present whenever the site shows
    them. Spot-check a few titles with `jq '.[0].results[:3]'` to confirm they match the query.
 9. **Report** to the user: the entry you added, the smoke test numbers, which optional fields are missing and why,
    and any trade-offs (pagination, additional parsers). Don't commit.

@@ -68,7 +68,7 @@ class Magnet(object):
         if sha1_hash is not None:
             info_hash = sha1_hash
         elif base32_hash is not None:
-            info_hash = hexlify(b32decode(base32_hash)).decode()
+            info_hash = hexlify(b32decode(base32_hash.upper())).decode()
         else:
             # TODO: Currently not supporting v2 info hashes
             raise InvalidMagnet("v2 info hashes are not supported")
@@ -77,7 +77,11 @@ class Magnet(object):
 
     @classmethod
     def from_string(cls, uri, ignore_unknown=True):
-        info = urlparse(uri.strip(), scheme="magnet", allow_fragments=False)
+        try:
+            info = urlparse(uri.strip(), scheme="magnet", allow_fragments=False)
+        except ValueError as e:
+            raise InvalidMagnet("Malformed URI: {}".format(e))
+
         if not info.scheme == "magnet":
             raise InvalidMagnet("Not a magnet URI")
 

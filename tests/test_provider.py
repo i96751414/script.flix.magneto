@@ -60,11 +60,14 @@ def test_include_result(settings, fields, included):
     assert include_result(result, get_setting=lambda key: settings.get(key, False)) is included
 
 
-def test_search_deduplicates_by_info_hash_and_sorts(tmp_path, monkeypatch):
+def test_search_skips_invalid_results_deduplicates_and_sorts(tmp_path, monkeypatch):
     page = """<html><head><meta charset="utf-8"></head><body><table>
         <tr><td>Movie 720p</td><td>{m1}</td><td>5</td></tr>
         <tr><td>Movie 1080p</td><td>{m2}</td><td>50</td></tr>
         <tr><td>Invalid</td><td>not-a-magnet</td><td>1</td></tr>
+        <tr><td>Malformed</td><td>http://[bad</td><td>1</td></tr>
+        <tr><td>Empty magnet</td><td></td><td>1</td></tr>
+        <tr><td></td><td>magnet:?xt=urn:btih:9999999999999999999999999999999999999999</td><td>1</td></tr>
         <tr><td>Zero hash</td><td>{m0}</td><td>1</td></tr>
     </table></body></html>"""
     session = FakeSession({
