@@ -9,12 +9,12 @@ import sys
 from contextlib import closing
 
 import jsonschema
-import requests
 from defusedxml import ElementTree, minidom
 
 from lib.filters import Resolution, ReleaseType
 from lib.parsers import XMLParser, JSONParser, HTMLParser, create_xml_tree
 from lib.scraper import Scraper, ScraperRunner, default_session
+from lib.utils import InvalidMagnet, Magnet, Title
 
 ROOT_PATH = os.path.dirname(os.path.realpath(__file__))
 RESOURCES_PATH = os.path.join(ROOT_PATH, "resources")
@@ -23,6 +23,9 @@ SETTINGS_PATH = os.path.join(RESOURCES_PATH, "settings.xml")
 PROVIDERS_SCHEMA_PATH = os.path.join(RESOURCES_PATH, "providers.schema.json")
 
 COLOR_REGEX = re.compile(r"^[0-9A-Fa-f]{8}$")
+URL_REGEX = re.compile(r"^https?://")
+RESULT_FIELDS = ("title", "magnet", "seeds", "leeches", "size")
+TIMEOUT = 30  # Same as the default scraper_timeout setting
 
 
 class ValidationError(Exception):
@@ -101,14 +104,38 @@ def verify_and_print(args):
         logging.info("The providers.json contents are valid")
 
 
+def fetch_url(url):
+    with default_session() as session:
+        with closing(session.get(url, timeout=TIMEOUT)) as response:
+            response.raise_for_status()
+            return response.url, response.headers.get("Content-Type"), response.content
+
+
+def read_source(source):
+    """Reads the contents of either an url or a local file path"""
+    if URL_REGEX.match(source):
+        return fetch_url(source)[2]
+    with open(source, "rb") as f:
+        return f.read()
+
+
+def fetch(args):
+    url, content_type, content = fetch_url(args.url)
+    if args.output:
+        output_dir = os.path.dirname(args.output)
+        if output_dir and not os.path.isdir(output_dir):
+            os.makedirs(output_dir)
+        with open(args.output, "wb") as f:
+            f.write(content)
+        logging.info("Saved %d bytes (%s) from %s to %s", len(content), content_type, url, args.output)
+    else:
+        sys.stdout.buffer.write(content)
+
+
 # noinspection PyProtectedMember
 def xpath(args):
-    with default_session() as session:
-        with closing(session.get(args.url)) as response:
-            response.raise_for_status()
-            content = response.content
-
-    logging.debug("Url content:\n%s", content)
+    content = read_source(args.url)
+    logging.debug("Content:\n%s", content)
     parser = args.parser(content)
 
     if args.rows:
@@ -119,8 +146,40 @@ def xpath(args):
 
 
 def get_scrapers(args, session=None):
-    return [s for s in Scraper.get_scrapers(args.providers_path, session=session)
-            if not args.provider_id or args.provider_id == s.id]
+    scrapers = [s for s in Scraper.get_scrapers(args.providers_path, timeout=TIMEOUT, session=session)
+                if not args.provider_id or args.provider_id == s.id]
+    if args.provider_id and not scrapers:
+        logging.error("No provider found with id '%s'", args.provider_id)
+    return scrapers
+
+
+def is_valid_magnet(magnet):
+    try:
+        Magnet.from_string(magnet)
+    except (InvalidMagnet, AttributeError, TypeError, ValueError):
+        return False
+    return True
+
+
+def results_summary(scraper, results):
+    return dict(
+        id=scraper.id,
+        name=scraper.name,
+        count=len(results),
+        invalid_magnets=sum(1 for r in results if not is_valid_magnet(r.get("magnet"))),
+        missing={field: sum(1 for r in results if not r.get(field)) for field in RESULT_FIELDS},
+        results=results,
+    )
+
+
+def output_results(args, runner_data):
+    if args.json:
+        json.dump([results_summary(scraper, results) for scraper, results in runner_data],
+                  sys.stdout, indent=2, default=str)
+        sys.stdout.write("\n")
+    else:
+        for scraper, results in runner_data:
+            print_results(scraper.name, results)
 
 
 def print_results(scraper_name, results):
@@ -194,25 +253,19 @@ def generate_settings_and_save(args):
 def parse_query(args):
     with default_session() as session:
         with ScraperRunner(get_scrapers(args, session=session)) as runner:
-            for scraper, results in runner.parse_query(args.search):
-                print_results(scraper.name, results)
+            output_results(args, runner.parse_query(args.search))
 
 
 def parse_media(args):
+    data = {f: getattr(args, f) or "" for f in args.fields}
+    data["title"] = Title(data["title"])  # Same type used by Kodi searches, so {title.<country>} can be used
     with default_session() as session:
         with ScraperRunner(get_scrapers(args, session=session)) as runner:
-            for scraper, results in runner.parse(args.parser, {f: getattr(args, f) or "" for f in args.fields}):
-                print_results(scraper.name, results)
+            output_results(args, runner.parse(args.parser, data))
 
 
 def convert_json_to_xml(args):
-    if re.match("https?://", args.path):
-        data = requests.get(args.path).content
-    else:
-        with open(args.path, "rb") as f:
-            data = f.read()
-
-    xml = ElementTree.tostring(create_xml_tree(json.loads(data)))
+    xml = ElementTree.tostring(create_xml_tree(json.loads(read_source(args.path))))
     print(minidom.parseString(xml).toprettyxml(indent=" " * 4))
 
 
@@ -225,6 +278,11 @@ def main():
                                help="The json schema path (default: {})".format(PROVIDERS_SCHEMA_PATH))
     parser_verify.set_defaults(func=verify_and_print)
 
+    parser_fetch = subparsers.add_parser("fetch", help="Fetches an url (using the scrapers' session) and saves it")
+    parser_fetch.add_argument("-o", "--output", type=str, help="The output file path (default: stdout)")
+    parser_fetch.add_argument("url", type=str, help="The url to fetch")
+    parser_fetch.set_defaults(func=fetch)
+
     parser_xpath = subparsers.add_parser("xpath", help="Gets the result of the xpath expression")
     parser_xpath_type = parser_xpath.add_mutually_exclusive_group()
     parser_xpath_type.add_argument("--xml", action="store_const", const=XMLParser, dest="parser",
@@ -235,7 +293,7 @@ def main():
                                    help="Use the HTML parser (default)")
     parser_xpath.add_argument("-r", "--rows", type=str, help="Rows xpath (for multiple evaluation)")
     parser_xpath.add_argument("xpath", type=str, help="The xpath expression")
-    parser_xpath.add_argument("url", type=str, help="The url where to perform the xpath")
+    parser_xpath.add_argument("url", type=str, help="The url or local file path where to perform the xpath")
     parser_xpath.set_defaults(func=xpath, parser=HTMLParser)
 
     parser_generate_settings = subparsers.add_parser("generate-settings", help="Generates the settings.xml file")
@@ -285,15 +343,19 @@ def main():
 
     for p in (query_parser, movie_parser, show_parser, season_parser, episode_parser):
         p.add_argument("-i", "--provider-id", type=str, help="The provider identifier")
+        p.add_argument("-j", "--json", action="store_true",
+                       help="Output the results, with a per provider summary, as JSON (logs go to stderr)")
 
-    for p in (parser_verify, parser_xpath, parser_generate_settings, query_parser,
+    for p in (parser_verify, parser_fetch, parser_xpath, parser_generate_settings, query_parser,
               movie_parser, show_parser, season_parser, episode_parser, parser_json2xml):
         p.add_argument("-v", "--verbose", action="store_true", help="Verbose output")
 
     args = parser.parse_args()
     logger = logging.getLogger()
     logger.setLevel(logging.DEBUG if args.verbose else logging.INFO)
-    sh = logging.StreamHandler(sys.stdout)
+    # Keep stdout clean when it carries data (JSON results or fetched content)
+    data_on_stdout = getattr(args, "json", False) or (args.command == "fetch" and not args.output)
+    sh = logging.StreamHandler(sys.stderr if data_on_stdout else sys.stdout)
     sh.setFormatter(logging.Formatter("%(levelname)s - %(message)s"))
     logger.handlers = [sh]
 

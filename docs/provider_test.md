@@ -13,8 +13,8 @@ or
 pip3 install -r requirements.txt
 ```
 
-Then, you can either verify the providers file, test the xpath expression, generate the `settings.xml` file for Kodi or
-run the providers (parse) against the provided query/search parameters.
+Then, you can either verify the providers file, fetch a page, test the xpath expression, generate the `settings.xml`
+file for Kodi or run the providers (parse) against the provided query/search parameters.
 
 ## Supported commands
 
@@ -34,13 +34,25 @@ The `verify` command performs some preliminary checks against the providers file
 python3 provider_test.py verify
 ```
 
+### fetch
+
+The `fetch` command downloads a URL, using the same HTTP session (headers) as the scrapers, and saves it to the provided
+output file (or writes it to stdout if no output is provided). Saving a page once and then running `xpath` against the
+local file avoids hitting the site on every attempt.
+
+```shell
+python3 provider_test.py fetch "https://www.foobar.com/?q=baz" -o .samples/foobar/search.html
+```
+
 ### xpath
 
-The `xpath` command evaluates the provided xpath against the provided URL contents. It supports JSON, XML and HTML
-(default) content types, and it can be run as a single xpath or as a list of xpaths (by using `--row` option).
+The `xpath` command evaluates the provided xpath against the contents of the provided URL or local file. It supports
+JSON, XML and HTML (default) content types, and it can be run as a single xpath or as a list of xpaths (by using
+`--rows` option).
 
 ```shell
 python3 provider_test.py xpath --rows ".//tbody/tr" "./td[2]/a[1]/@title" "https://www.foobar.com/?q=baz"
+python3 provider_test.py xpath --rows ".//tbody/tr" "./td[2]/a[1]/@title" .samples/foobar/search.html
 ```
 
 ### generate-settings
@@ -58,6 +70,15 @@ python3 provider_test.py generate-settings
 The `parse` command allows to emulate a real search, using real providers. Depending on the search type, additional
 arguments may be required. All parse commands can be executed against a single provider. To do so, use the `-i` or
 `--provider-id` argument (e.g. `--provider-id <provider-id>`).
+
+Use the `-j` or `--json` argument to output the results as JSON instead. For each provider, the output contains its
+`id`, `name`, the results `count`, the number of `invalid_magnets`, how many results are `missing` each of the `title`,
+`magnet`, `seeds`, `leeches` and `size` fields, and the `results` themselves. Logs are written to stderr, so the
+output can be piped (e.g. to `jq`).
+
+```shell
+python3 provider_test.py parse query --json -i <provider-id> "big buck bunny" | jq '.[] | {id, count, invalid_magnets, missing}'
+```
 
 #### query
 

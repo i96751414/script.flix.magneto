@@ -1,4 +1,5 @@
 requests==2.31.0
-jsonschema==4.17.3
+jsonschema==4.17.3; python_version < "3.9"
+jsonschema==4.25.1; python_version >= "3.9"
 defusedxml==0.7.1
 htmlement==2.0.0

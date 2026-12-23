@@ -5,3 +5,4 @@ __pycache__
 resources/providers.json
 resources/provider_icons
 /venv
+/.samples
