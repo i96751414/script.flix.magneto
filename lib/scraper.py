@@ -138,7 +138,13 @@ class ResultsParser(_BaseParser):
                     logging.warning("Detected an already visited URL: %s", new_page_url)
                     break
 
-                new_results, base_url, next_page = self._get_and_parse_results(new_page_url, page=page, query=query)
+                try:
+                    new_results, base_url, next_page = self._get_and_parse_results(new_page_url, page=page, query=query)
+                except Exception as e:
+                    # Keep the results from the previous pages
+                    logging.warning("Failed to get page %s (%s): %s", page, new_page_url, e)
+                    break
+
                 if len(new_results) == 0:
                     break
 

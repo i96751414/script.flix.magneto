@@ -45,8 +45,8 @@ engine behaviour that isn't documented elsewhere. The schema is the source of tr
 4. Pagination (`total_pages` > 1 and `next_page_url` set):
    - `xpath`: the next page link is read from the current page and resolved against that page's final URL.
    - `static`: `next_page_url` is formatted with `{query}` and `{page}` (the page number to fetch, starting at 2).
-   It stops at an empty page, a missing next link, an already visited URL, or after `total_pages`. **An error on
-   any page (e.g. a 404 past the last one) discards the whole provider**, including the pages already parsed.
+   It stops at an empty page, a missing next link, an already visited URL, or after `total_pages`. An error on
+   the first page fails the provider. An error on a later page only stops there, keeping the previous results.
 5. `additional_parsers` run in order, one request per result. Their `url` is formatted with the result's fields and
    joined with **`base_url`**, not with the listing page's URL.
    - Without `rows`, the result gets the new `data` fields.

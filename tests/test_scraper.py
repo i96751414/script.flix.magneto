@@ -83,6 +83,23 @@ def test_pagination_stops_on_already_visited_url():
     assert len(session.requested) == 2
 
 
+@pytest.mark.parametrize("last_page", [
+    None,  # 404
+    page([("B", magnet(2), "/b")]).replace("<table>", "<table><tr><th>Header</th></tr>"),  # fails to be parsed
+])
+def test_pagination_keeps_previous_results_on_failure(last_page):
+    session = FakeSession({BASE + "/search/q": page([("A", magnet(1), "/a")], next_href="/search/q/2"),
+                           BASE + "/search/q/2": last_page})
+    parser = results_parser(session, total_pages=3, next_page_url=".//a[@class='next']/@href")
+    assert [r["title"] for r in parser.get_and_parse_results("q")] == ["A"]
+    assert len(session.requested) == 2
+
+
+def test_first_page_failure_is_raised():
+    with pytest.raises(IOError):
+        results_parser(FakeSession()).get_and_parse_results("q")
+
+
 def test_relative_next_page_is_resolved_against_redirected_url():
     session = FakeSession({
         BASE + "/search/q": FakeResponse(BASE + "/results/q", page([("A", magnet(1), "/a")], next_href="2")),
