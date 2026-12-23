@@ -26,9 +26,27 @@ class ETParser(object):
             self._parents = dict((c, p) for p in self._root.iter() for c in p)
         return self._parents
 
-    def parse_results(self, rows, data, full_elements=False):
-        return [{key: self._xpath_element(element, xpath, full_element=full_elements) for key, xpath in data.items()}
-                for element in self._root.iterfind(rows)]
+    def parse_results(self, rows, data, full_elements=False, transform=None, url=None):
+        results, skipped, error = [], 0, None
+        for element in self._root.iterfind(rows):
+            try:
+                result = {key: self._xpath_element(element, xpath, full_element=full_elements)
+                          for key, xpath in data.items()}
+                results.append(result if transform is None else transform(result))
+            except Exception as e:
+                skipped += 1
+                error = e
+
+        if error is not None:
+            if not results:
+                # Every row failed, so this is most likely a broken provider and not just some incomplete rows
+                raise error
+            logging.warning("Skipped %s of %s rows (%s) from %s, last error: %r",
+                            skipped, skipped + len(results), rows, url, error)
+            # The error references this frame, which would keep the whole page in memory until garbage collected
+            error = None
+
+        return results
 
     def get_element(self, xpath, full_element=False):
         return self._xpath_element(self._root, xpath, full_element=full_element)

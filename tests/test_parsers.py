@@ -1,4 +1,6 @@
+import gc
 import json
+import weakref
 
 import pytest
 
@@ -70,6 +72,31 @@ def test_attribute_suffix_inside_predicate_is_not_an_attribute_path():
     assert parser.get_element(".//a[@href='/@data-x']/text()") == "text"
     with pytest.raises(ValueError):
         parser.get_element(".//a[@href='/@data-x']")
+
+
+def test_incomplete_rows_are_skipped_with_a_warning(caplog):
+    results = HTMLParser(HTML.replace(b'href="/t/1"', b"")).parse_results(".//tbody/tr", {"url": "td[1]/a/@href"})
+    assert results == [{"url": "/t/2"}]
+    assert "Skipped 1 of 2 rows" in caplog.text
+
+
+def test_skipped_rows_do_not_keep_the_page_in_memory(monkeypatch):
+    monkeypatch.setattr("logging.warning", lambda *args: None)  # pytest keeps the logged errors
+    gc.disable()
+    try:
+        parser = HTMLParser(HTML.replace(b'href="/t/1"', b""))
+        parser_ref = weakref.ref(parser)
+        parser.parse_results(".//tbody/tr", {"url": "td[1]/a/@href"})
+        del parser
+        assert parser_ref() is None
+    finally:
+        gc.enable()
+
+
+def test_rows_error_is_raised_if_every_row_fails():
+    with pytest.raises(KeyError):
+        HTMLParser(HTML).parse_results(".//tbody/tr", {"url": "td[1]/a/@missing"})
+    assert HTMLParser(HTML).parse_results(".//missing", {"url": "td[1]/a/@href"}) == []
 
 
 def test_unsupported_path_raises():

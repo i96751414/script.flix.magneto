@@ -49,7 +49,7 @@ CI (`.github/workflows/build.yml`) runs flake8 and pytest on Python 3.8 and 3.14
 - **Performance**: all HTTP goes through the shared session passed in by the caller (never `requests.get` in `lib/`),
   every request uses the scraper timeout, and per-result work goes through the pool (`_run`). Avoid per-result
   regex compilation or re-parsing. A failure in one scraper or one additional page must never fail the whole search
-  (`safe_call`, `ScraperRunner._run_scrapers`).
+  (`safe_call`, `ScraperRunner._run_scrapers`), and one incomplete row must never drop the others (`parse_results`).
 - **Never wait on the pool from a pool thread**: scrapers run on the pool and submit their additional-parser work to
   that same pool. `_run` is safe because the caller executes the tasks that haven't started yet. A plain `pool.map` or
   `future.result()` there hangs the search once every worker is waiting.

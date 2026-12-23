@@ -139,7 +139,7 @@ def xpath(args):
     parser = args.parser(content)
 
     if args.rows:
-        for result in parser.parse_results(args.rows, dict(data=args.xpath), full_elements=True):
+        for result in parser.parse_results(args.rows, dict(data=args.xpath), full_elements=True, url=args.url):
             logging.info(result["data"])
     else:
         logging.info(parser.get_element(args.xpath, full_element=True))

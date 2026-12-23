@@ -53,6 +53,7 @@ class _BaseParser(object):
     def _mutate_result(self, result):
         for key, value in self._mutate:
             result[key] = _formatter.format(value, **result)
+        return result
 
     def _get_url_formatted(self, **kwargs):
         return _formatter.format(self._url, **kwargs)
@@ -76,25 +77,22 @@ class AdditionalParser(_BaseParser):
 
     def _update_result(self, result, content):
         self._clazz(content).update_result(self._data, result)
-        self._mutate_result(result)
-        yield result
+        return [self._mutate_result(result)]
 
-    def _get_additional_results_and_update(self, result, content):
-        for new_result in self._clazz(content).parse_results(self._rows, self._data):
+    def _get_additional_results_and_update(self, result, url, content):
+        def update(new_result):
             updated_result = copy.copy(result)
             updated_result.update(new_result)
-            self._mutate_result(updated_result)
-            yield updated_result
+            return self._mutate_result(updated_result)
+
+        return self._clazz(content).parse_results(self._rows, self._data, transform=update, url=url)
 
     def get_and_update_result(self, result):
-        _, content = self._get_content(self._get_full_url(self._get_url_formatted(**result)))
+        url, content = self._get_content(self._get_full_url(self._get_url_formatted(**result)))
 
         if self._rows is None:
-            results = self._update_result(result, content)
-        else:
-            results = self._get_additional_results_and_update(result, content)
-
-        return list(results)
+            return self._update_result(result, content)
+        return self._get_additional_results_and_update(result, url, content)
 
 
 class ResultsParser(_BaseParser):
@@ -118,9 +116,7 @@ class ResultsParser(_BaseParser):
     def _get_and_parse_results(self, url, **kwargs):
         real_url, content = self._get_content(url)
         parser = self._clazz(content)
-        results = parser.parse_results(self._rows, self._data)
-        for result in results:
-            self._mutate_result(result)
+        results = parser.parse_results(self._rows, self._data, transform=self._mutate_result, url=real_url)
         return results, real_url, self._next_page_cb(parser, **kwargs)
 
     def get_and_parse_results(self, query):

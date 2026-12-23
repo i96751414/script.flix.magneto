@@ -73,7 +73,8 @@ Below, `PT` stands for `venv/bin/python provider_test.py` and `LOCATE` for
 1. Reproduce: `PT parse query -i <id> --json "big buck bunny"`, plus stderr (drop `2>/dev/null` and add `-v`). Classify:
    - HTTP error or redirect to another domain: `base_url` or `url` changed.
    - `count == 0` with no error: the search URL or `rows` no longer matches.
-   - A "Failed running scraper" error: a data path broke for some row (see "Silent failures").
+   - A "Failed running scraper" error: a data path or `mutate` broke for every row (see "Silent failures").
+   - A "Skipped N of M rows" warning: some rows aren't results (`rows` is too broad), or a field is missing in them.
    - Wrong or missing fields: a data path or `mutate` broke.
    - A challenge page or JS-only content: can't be fixed with the engine. Tell the user, and suggest disabling the
      provider.
@@ -90,5 +91,6 @@ PT parse query --json "big buck bunny" | jq -r '.[] | [.id, .count, .invalid_mag
 ```
 
 The columns are id, results, invalid magnets, results without seeds and results without size. Providers that failed
-are not listed: their `Failed running scraper` errors are printed to stderr. Report a table of the providers that
-failed, have zero results or invalid magnets, or miss fields, and offer to fix them one at a time with the fix mode.
+are not listed: their `Failed running scraper` errors are printed to stderr, as are the `Skipped N of M rows`
+warnings, which have the page's URL. Report a table of the providers that failed, have zero results or invalid magnets,
+skip rows, or miss fields, and offer to fix them one at a time with the fix mode.

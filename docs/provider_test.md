@@ -48,7 +48,7 @@ python3 provider_test.py fetch "https://www.foobar.com/?q=baz" -o .samples/fooba
 
 The `xpath` command evaluates the provided xpath against the contents of the provided URL or local file. It supports
 JSON, XML and HTML (default) content types, and it can be run as a single xpath or as a list of xpaths (by using
-`--rows` option).
+`--rows` option). Just like in a real search, rows where the xpath can't be found are skipped with a warning.
 
 ```shell
 python3 provider_test.py xpath --rows ".//tbody/tr" "./td[2]/a[1]/@title" "https://www.foobar.com/?q=baz"

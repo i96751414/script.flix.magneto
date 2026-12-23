@@ -85,7 +85,7 @@ def test_pagination_stops_on_already_visited_url():
 
 @pytest.mark.parametrize("last_page", [
     None,  # 404
-    page([("B", magnet(2), "/b")]).replace("<table>", "<table><tr><th>Header</th></tr>"),  # fails to be parsed
+    page([]).replace("<table>", "<table><tr><th>No results</th></tr>"),  # fails to be parsed
 ])
 def test_pagination_keeps_previous_results_on_failure(last_page):
     session = FakeSession({BASE + "/search/q": page([("A", magnet(1), "/a")], next_href="/search/q/2"),
@@ -93,6 +93,26 @@ def test_pagination_keeps_previous_results_on_failure(last_page):
     parser = results_parser(session, total_pages=3, next_page_url=".//a[@class='next']/@href")
     assert [r["title"] for r in parser.get_and_parse_results("q")] == ["A"]
     assert len(session.requested) == 2
+
+
+def test_incomplete_rows_are_skipped(caplog):
+    rows = page([("A", magnet(1), "/a"), ("", magnet(2), "/b"), ("C", magnet(3), "/c")])
+    session = FakeSession({BASE + "/search/q": rows.replace("<table>", "<table><tr><th>Header</th></tr>")})
+    # The header has no cells and the title of the second result can't be quoted
+    parser = results_parser(session, mutate={"title": "{title:q}"})
+    assert [r["title"] for r in parser.get_and_parse_results("q")] == ["A", "C"]
+    assert "Skipped 2 of 4 rows (.//tr) from {}/search/q".format(BASE) in caplog.text
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"data": {"title": "td[9]/text()"}},
+    {"data": {"title": "td[1]"}},
+    {"mutate": {"title": "{unknown}"}},
+])
+def test_provider_fails_if_every_row_fails(kwargs):
+    session = FakeSession({BASE + "/search/q": page([("A", magnet(1), "/a"), ("B", magnet(2), "/b")])})
+    with pytest.raises(Exception):
+        results_parser(session, **kwargs).get_and_parse_results("q")
 
 
 def test_first_page_failure_is_raised():
@@ -130,6 +150,16 @@ def test_additional_parser_with_rows_expands_results():
         {"title": "A1!", "url": "/t/a", "seeds": "3", "magnet": magnet(1)},
         {"title": "A2!", "url": "/t/a", "seeds": "3", "magnet": magnet(2)},
     ]
+
+
+def test_additional_parser_skips_incomplete_rows(caplog):
+    rows = page([("A1", magnet(1), "/x"), ("", magnet(2), "/y")]).replace(
+        "<table>", "<table><tr><th>Header</th></tr>")
+    parser = AdditionalParser("{url}", {"title": "td[1]/a/text()", "magnet": "td[2]/a/@href"}, rows=".//tr",
+                              base_url=BASE, session=FakeSession({BASE + "/t/a": rows}), mutate={"title": "{title:q}"})
+    assert parser.get_and_update_result({"title": "A", "url": "/t/a"}) == [
+        {"title": "A1", "url": "/t/a", "magnet": magnet(1)}]
+    assert "Skipped 2 of 3 rows (.//tr) from {}/t/a".format(BASE) in caplog.text
 
 
 def provider_data(**kwargs):

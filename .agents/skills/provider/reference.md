@@ -41,7 +41,7 @@ engine behaviour that isn't documented elsewhere. The schema is the source of tr
    `{episode}`), and the result's whitespace is collapsed. A missing year becomes `""`.
 2. `results_parser.url` is formatted with **only** `{query}`, then joined with `base_url`.
 3. Each row's `data` XPaths are evaluated, then `mutate` is applied in order. Each mutate value is formatted with
-   all of the row's fields.
+   all of the row's fields. A row that fails is skipped, but if every row fails, so does the page.
 4. Pagination (`total_pages` > 1 and `next_page_url` set):
    - `xpath`: the next page link is read from the current page and resolved against that page's final URL.
    - `static`: `next_page_url` is formatted with `{query}` and `{page}` (the page number to fetch, starting at 2).
@@ -121,10 +121,11 @@ Common recipes:
 
 ## Silent failures (the usual reasons for zero results)
 
-- **One bad row fails the whole page.** If a `data` path finds no element for any row (a header row with `<th>`,
-  an ad row, a "no results" row), the scraper raises and returns nothing. Make `rows` match only real results (e.g.
-  `tbody/tr`, `tr[td]`, `div[@class='result']`), and anchor `data` paths on elements every row has.
-- A missing attribute (`@href` on an `<a>` without one) raises too.
+- **A row is skipped if any of its fields fails**, even an optional one such as `seeds`: a `data` path that finds no
+  element, a missing attribute (`@href` on an `<a>` without one) or a failed `mutate`. The only trace is a
+  `Skipped N of M rows (<rows>) from <url>` warning. If every row fails (which includes a lone "no results" row), the
+  page fails. Make `rows` match only real results (e.g. `tbody/tr`, `tr[td]`, `div[@class='result']`), and anchor
+  `data` paths on elements every row has.
 - `text()` on an element with no direct text gives `None`. Kodi searches silently skip results with an empty title
   or an invalid magnet. If the text sits inside a child element (`<a><b>Title</b></a>`), point the
   path at that child.
