@@ -83,18 +83,12 @@ Below, `PT` stands for `venv/bin/python provider_test.py` and `LOCATE` for
 
 ## Mode: health check
 
-Check the providers **one at a time**. Running them all in one `parse` can hang forever (see "Known issue (pool
-deadlock)" in CLAUDE.md). Pick a popular query:
+Run all the providers with a popular query (add `-i <id>` to check a single one):
 
 ```shell
-ids=$(venv/bin/python -c "from lib.scraper import Scraper as S; print(*[s.id for s in S.get_scrapers('resources/providers.json')])")
-for id in $ids; do
-  timeout 60 venv/bin/python provider_test.py parse query --json -i "$id" "big buck bunny" 2>/dev/null |
-    jq -rs --arg id "$id" '(.[0] // [])[0] | if . then [.id, .count, .invalid_magnets, .missing.seeds, .missing.size]
-      else [$id, "FAILED"] end | @tsv'
-done
+PT parse query --json "big buck bunny" | jq -r '.[] | [.id, .count, .invalid_magnets, .missing.seeds, .missing.size] | @tsv'
 ```
 
-The columns are id, results, invalid magnets, results without seeds and results without size. `FAILED` means an error or
-a timeout: rerun that provider with `-i <id> -v` to see why. Report a table of the providers that failed, have zero
-results or invalid magnets, or miss fields, and offer to fix them one at a time with the fix mode.
+The columns are id, results, invalid magnets, results without seeds and results without size. Providers that failed
+are not listed: their `Failed running scraper` errors are printed to stderr. Report a table of the providers that
+failed, have zero results or invalid magnets, or miss fields, and offer to fix them one at a time with the fix mode.

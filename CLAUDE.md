@@ -50,10 +50,9 @@ CI (`.github/workflows/build.yml`) runs flake8 and pytest on Python 3.8 and 3.14
   every request uses the scraper timeout, and per-result work goes through the pool (`_run`). Avoid per-result
   regex compilation or re-parsing. A failure in one scraper or one additional page must never fail the whole search
   (`safe_call`, `ScraperRunner._run_scrapers`).
-- **Known issue (pool deadlock)**: scraper tasks run on the pool and then block on additional-parser tasks submitted
-  to the *same* pool. If the number of enabled scrapers with `additional_parsers` is at least `thread_number`, every
-  worker can end up waiting and the search hangs. Don't add more nested pool waits; a fix needs a separate pool for
-  nested work, or for the caller to stop blocking inside a worker.
+- **Never wait on the pool from a pool thread**: scrapers run on the pool and submit their additional-parser work to
+  that same pool. `_run` is safe because the caller executes the tasks that haven't started yet. A plain `pool.map` or
+  `future.result()` there hangs the search once every worker is waiting.
 - **XPath is ElementTree's subset**, not full XPath: no `//` at the start (use `.//`), no functions such as
   `contains()`, and predicates are limited to `[n]`, `[last()]`, `[tag]`, `[@a]`, `[@a='v']` and `[tag='v']`.
   Data paths must end in `/@attr`, `/text()` or `/tail()`. `a/../b` is a custom parent step (find `a`, go to its
@@ -86,5 +85,5 @@ To add or fix a provider, use the `provider` skill.
   stubs from `tests/conftest.py`, and never hit the network.
 - Keep changes minimal and in the existing style. Use the stdlib `logging` module (Kodi's logger is installed by
   `set_logger()` in `main.py`).
-- Release: bump `version` and add or update `<news>` in `addon.xml` (metadata extension), then push a `v<version>` tag. CI creates the GitHub
-  release from `<news>`.
+- Release: bump `version` and add or update `<news>` in `addon.xml` (metadata extension), then push a
+  `v<version>` tag. CI creates the GitHub release from `<news>`.

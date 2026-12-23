@@ -154,7 +154,12 @@ class ResultsParser(_BaseParser):
 def _run(pool, func, iterable):
     if pool is None:
         return [func(data) for data in iterable]
-    return list(pool.map(func, iterable))
+
+    futures = [(pool.submit(func, data), data) for data in iterable]
+    # The caller is itself running on the pool, so it can't just wait for tasks which may never get a free thread.
+    # Instead, it executes the ones not started yet, from last to first as the pool picks them in the opposite order.
+    results = [func(data) if future.cancel() else future.result() for future, data in reversed(futures)]
+    return results[::-1]
 
 
 def safe_call(on_failure):

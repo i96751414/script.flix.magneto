@@ -1,9 +1,11 @@
 import json
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier, Timer
 
 import pytest
 
 from conftest import FakeResponse, FakeSession, magnet
-from lib.scraper import AdditionalParser, ResultsParser, Scraper, ScraperRunner
+from lib.scraper import AdditionalParser, ResultsParser, Scraper, ScraperRunner, _run
 
 BASE = "https://example.com"
 KEYWORDS = {"movie": "{title} {year}", "show": "{title}",
@@ -183,3 +185,44 @@ def test_runner_skips_failing_scrapers():
 
     assert [(s.name, len(r)) for s, r in results] == [("Example Site", 1)]
     assert seen == ["Bad", "Example Site"]
+
+
+@pytest.mark.parametrize("num_threads, num_scrapers", [(1, 1), (1, 3), (2, 3), (4, 10)])
+def test_runner_does_not_deadlock_with_additional_parsers(num_threads, num_scrapers):
+    session = FakeSession({
+        BASE + "/search/q": page([(str(i), "", "/{}".format(i)) for i in range(5)]),
+    })
+    session.pages.update({"{}/{}".format(BASE, i): detail_page(magnet(i)) for i in range(5)})
+    scrapers = [Scraper.from_data(provider_data(name=str(n), additional_parsers=[
+        {"url": "{url}", "data": {"magnet": ".//a[@class='m']/@href"}}]), session=session)
+        for n in range(num_scrapers)]
+    deadlocks = []
+
+    with ScraperRunner(scrapers, num_threads=num_threads) as runner:
+        def rescue():
+            # Add threads to the pool, so a deadlock fails the test instead of hanging it
+            deadlocks.append(True)
+            runner._pool._max_workers = 100
+            for _ in range(50):
+                runner._pool.submit(int)
+
+        timer = Timer(3, rescue)
+        timer.start()
+        results = list(runner.parse_query("q"))
+        timer.cancel()
+
+    assert not deadlocks
+    assert [s.name for s, _ in results] == [str(n) for n in range(num_scrapers)]
+    assert all([r["magnet"] for r in rs] == [magnet(i) for i in range(5)] for _, rs in results)
+
+
+def test_run_uses_the_pool_and_keeps_order():
+    # The barrier is only passed if the 3 tasks run at the same time: 2 on the pool and 1 on the caller
+    barrier = Barrier(3, timeout=5)
+
+    def task(n):
+        barrier.wait()
+        return n * 10
+
+    with ThreadPoolExecutor(2) as pool:
+        assert _run(pool, task, [1, 2, 3]) == [10, 20, 30]
