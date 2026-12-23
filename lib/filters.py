@@ -62,8 +62,8 @@ class SceneTags(FilterBase):
 
 class VideoCodec(FilterBase):
     c_xvid = Filter("Xvid", _compile("xvid"))
-    c_h264 = Filter("H.264", _compile("[hx]264"))
-    c_h265 = Filter("H.265", _compile("[hx]265|hevc"))
+    c_h264 = Filter("H.264", _compile("[hx][ ._-]?264"))
+    c_h265 = Filter("H.265", _compile("[hx][ ._-]?265|hevc"))
 
     values = (c_xvid, c_h264, c_h265)
 

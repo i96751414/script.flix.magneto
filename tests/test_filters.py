@@ -41,6 +41,11 @@ def test_unknown():
     (SceneTags, "Movie.2008.PROPER.1080p", "Proper"),
     (VideoCodec, "Movie x265", "H.265"),
     (VideoCodec, "Movie h264", "H.264"),
+    (VideoCodec, "Movie.2008.1080p.WEB-DL.DDP5.1.H.264-GROUP", "H.264"),
+    (VideoCodec, "Movie 2008 1080p WEB-DL DDP5 1 H 264-GROUP", "H.264"),
+    (VideoCodec, "Movie.2008.2160p.WEB-DL.H.265-GROUP", "H.265"),
+    (VideoCodec, "Movie_2008_1080p_WEB-DL_H_264_GROUP", "H.264"),
+    (VideoCodec, "Movie 264", Unknown.name),
     (AudioCodec, "Movie DTS-HD MA 5.1", "DTS HD MA"),
     (AudioCodec, "Movie AAC", "AAC"),
 ])
